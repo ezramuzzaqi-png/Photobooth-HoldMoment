@@ -59,7 +59,7 @@
         </div>
         <div class="max-w-6xl mx-auto px-6 pb-8">
             <div class="border-t border-white/25 pt-5 flex flex-col md:flex-row items-center justify-between gap-2 text-sm text-white/80">
-                <p>&copy; {{ date('Y') }} HOLD' MOMENT. Seluruh hak cipta dilindungi.</p>
+                <p>&copy; {{ date('Y') }} TEFA RPL SMKN 1 Katapang. Seluruh hak cipta dilindungi.</p>
                 <p>Abadikan momen serumu dari browser.</p>
             </div>
         </div>

@@ -5,40 +5,59 @@
 @section('admin-content')
     <div>
         <h1 class="page-title">Template</h1>
-        <p class="text-brand-muted text-sm mt-1">Upload background & frame, lalu kelola desain yang tampil di kamera.</p>
+        <p class="text-brand-muted text-sm mt-1">Tambah template dari frame PNG, lalu kelola desain yang tampil di kamera.</p>
     </div>
 
     <div class="card mt-6 p-6">
-        <h2 class="font-bold">Upload Template / Background</h2>
-        <p class="text-xs text-brand-muted mt-1">Background = gambar penuh di belakang foto (untuk strip persis 100% seperti foto referensi pixel/sky). Frame = overlay PNG transparan di atas foto. Isi salah satu atau keduanya.</p>
-        <form method="POST" action="{{ route('admin.templates.store') }}" enctype="multipart/form-data" class="mt-4 grid md:grid-cols-5 gap-3 text-sm items-end">
+        <h2 class="font-bold">Tambah Template</h2>
+        <p class="text-xs text-brand-muted mt-1">Upload satu PNG frame dengan lubang transparan (4 lubang = 2x2, 6 lubang = 2x3). Layout dan posisi slot dideteksi otomatis. Memakai nama yang sudah ada akan memperbarui template tersebut.</p>
+        <form id="strip-form" enctype="multipart/form-data" class="mt-4 grid md:grid-cols-3 gap-3 text-sm items-end">
             @csrf
             <div>
-                <label for="tpl-name" class="label text-xs">Nama template</label>
-                <input id="tpl-name" type="text" name="name" required placeholder="Nama template" class="input py-2.5">
-                @error('name') <p class="error-text">{{ $message }}</p> @enderror
+                <label for="strip-name" class="label text-xs">Nama template</label>
+                <input id="strip-name" type="text" name="name" required placeholder="Nama template" class="input py-2.5">
             </div>
             <div>
-                <label for="tpl-layout" class="label text-xs">Format</label>
-                <select id="tpl-layout" name="layout_type" required class="input py-2.5">
-                    <option value="2x2">2x2</option>
-                    <option value="2x3">2x3</option>
-                    <option value="receipt">receipt (2 strip kembar)</option>
-                    <option value="strip_1x4">strip 1x4</option>
-                </select>
-                @error('layout_type') <p class="error-text">{{ $message }}</p> @enderror
+                <label for="strip-frame" class="label text-xs">Frame PNG</label>
+                <input id="strip-frame" type="file" name="frame" accept="image/png" required class="mt-1.5 w-full text-sm font-normal">
             </div>
-            <div>
-                <label for="tpl-bg" class="label text-xs">Background</label>
-                <input id="tpl-bg" type="file" name="background_image" accept="image/png,image/jpeg" class="mt-1.5 w-full text-sm font-normal">
-            </div>
-            <div>
-                <label for="tpl-frame" class="label text-xs">Frame</label>
-                <input id="tpl-frame" type="file" name="frame_image" accept="image/png,image/jpeg" class="mt-1.5 w-full text-sm font-normal">
-            </div>
-            <button type="submit" class="btn btn-primary btn-md">Upload</button>
+            <button type="submit" id="strip-btn" class="btn btn-primary btn-md">Tambah</button>
         </form>
+        <p id="strip-msg" class="text-sm mt-4" role="status"></p>
     </div>
+
+    <script>
+    (function () {
+        const form = document.getElementById('strip-form');
+        const btn  = document.getElementById('strip-btn');
+        const msg  = document.getElementById('strip-msg');
+        function say(t, color) { msg.textContent = t; msg.style.color = color || ''; }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            btn.disabled = true; btn.textContent = 'Memproses...';
+            say('Sedang diproses, mohon tunggu...');
+            try {
+                const res = await fetch("{{ route('admin.strip.store') }}", {
+                    method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' }
+                });
+                const j = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const first = j.errors ? Object.values(j.errors)[0][0] : null;
+                    say(j.error || first || j.message || 'Gagal memproses frame.', '#b00020');
+                    btn.disabled = false; btn.textContent = 'Tambah';
+                    return;
+                }
+                say(j.message, '#0a7a2f');
+                form.reset();
+                setTimeout(() => location.reload(), 1500);
+            } catch (err) {
+                say('Gagal menghubungi server.', '#b00020');
+                btn.disabled = false; btn.textContent = 'Tambah';
+            }
+        });
+    })();
+    </script>
 
     <div class="card mt-6 overflow-hidden">
         <div class="px-6 pt-6">

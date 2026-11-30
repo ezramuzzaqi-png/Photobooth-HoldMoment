@@ -3,6 +3,9 @@
 # Jalankan dari root proyek Laravel:
 #   python3 add_strip.py Frame.png "Nama Template"            -> simulasi
 #   python3 add_strip.py Frame.png "Nama Template" --apply    -> tulis ke database
+# Mode web (dipanggil dari Laravel):
+#   --json  -> tidak menyentuh database, cetak baris "RESULT:{json}" di akhir
+#   --dry   -> hanya deteksi lubang, tidak menulis file apa pun
 import sys, json, shutil, subprocess, tempfile
 from pathlib import Path
 import numpy as np
@@ -10,7 +13,8 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
-APPLY, SKIPDB = "--apply" in sys.argv, "--skip-db" in sys.argv
+JSON, DRY = "--json" in sys.argv, "--dry" in sys.argv
+APPLY, SKIPDB = "--apply" in sys.argv, ("--skip-db" in sys.argv or JSON)
 assert len(args) == 2, 'Pakai: python3 add_strip.py Frame.png "Nama Template" [--apply]'
 src, name = Path(args[0]), args[1]
 slug = src.stem.lower().replace(" ", "-").replace("_", "-")
@@ -54,15 +58,19 @@ print(f"Frame {W}x{H}: {len(boxes)} lubang -> layout {layout}")
 for i, (x, y, w, h) in enumerate(order, 1): print(f"  slot {i}: x={x} y={y} w={w} h={h}")
 
 # simpan file
-out = Image.fromarray(a)
-bak = DST / "_backup"; bak.mkdir(exist_ok=True)
-for fn in (f"{slug}.png", f"{slug}-transparent.png", f"{slug}-thumbnail.png"):
-    if (DST / fn).exists(): shutil.copy2(DST / fn, bak / fn)
-out.save(DST / f"{slug}.png"); out.save(DST / f"{slug}-transparent.png")
-th = out.copy(); th.thumbnail((THUMB_W, 10000), Image.LANCZOS); th.save(DST / f"{slug}-thumbnail.png", optimize=True)
-if SRCDIR.is_dir() and src.resolve().parent != SRCDIR.resolve():
-    shutil.copyfile(src, SRCDIR / src.name)
-print(f"[OK] file frame + thumbnail disimpan sebagai {slug}")
+if not DRY:
+    out = Image.fromarray(a)
+    bak = DST / "_backup"; bak.mkdir(exist_ok=True)
+    for fn in (f"{slug}.png", f"{slug}-transparent.png", f"{slug}-thumbnail.png"):
+        if (DST / fn).exists(): shutil.copy2(DST / fn, bak / fn)
+    out.save(DST / f"{slug}.png"); out.save(DST / f"{slug}-transparent.png")
+    th = out.copy(); th.thumbnail((THUMB_W, 10000), Image.LANCZOS); th.save(DST / f"{slug}-thumbnail.png", optimize=True)
+    if SRCDIR.is_dir() and src.resolve().parent != SRCDIR.resolve():
+        shutil.copyfile(src, SRCDIR / src.name)
+    print(f"[OK] file frame + thumbnail disimpan sebagai {slug}")
+
+if JSON:
+    print("RESULT:" + json.dumps({"name": name, "slug": slug, "layout": layout, "width": W, "height": H, "slots": slots}))
 
 payload = Path(tempfile.mkstemp(suffix=".json")[1])
 payload.write_text(json.dumps({"name": name, "slug": slug, "layout": layout, "slots": slots}))

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\TemplateStripController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PageController;
@@ -36,6 +37,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         abort_unless(file_exists($path), 404);
         return response()->download($path, 'holdmoment-' . $photo->id . '.png');
     })->name('photos.download');
+
+    // Tambah template dari web (pakai add_strip.py)
+    Route::post('/templates/strip', [TemplateStripController::class, 'store'])->name('strip.store');
+
     Route::get('/templates', [AdminController::class, 'templates'])->name('templates');
     Route::post('/templates', [AdminController::class, 'storeTemplate'])->name('templates.store');
     Route::get('/templates/{id}/edit', [AdminController::class, 'editTemplate'])->name('templates.edit');
