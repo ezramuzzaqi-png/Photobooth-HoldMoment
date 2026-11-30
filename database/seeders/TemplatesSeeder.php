@@ -15,11 +15,14 @@ class TemplatesSeeder extends Seeder
 
         foreach ($rows as $row) {
             $frame = $row['frame_image'];
+            $transparent = preg_replace('/\.png$/', '-transparent.png', $frame);
 
-            if (! $disk->exists($frame)) {
-                $source = database_path('seeders/assets/frames/' . basename($frame));
-                if (is_file($source)) {
-                    $disk->put($frame, fopen($source, 'r'));
+            foreach ([$frame, $transparent] as $target) {
+                if (! $disk->exists($target)) {
+                    $source = database_path('seeders/assets/frames/' . basename($target));
+                    if (is_file($source)) {
+                        $disk->put($target, fopen($source, 'r'));
+                    }
                 }
             }
 
